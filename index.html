@@ -501,7 +501,27 @@ document.getElementById(
 
 function nextRound(){
 
-if(currentGameMode === "stopwatch"){
+    if(currentGameMode === "stopwatch"){
+
+        currentRound++;
+
+        if(currentRound > totalRounds){
+
+            showFinalResults();
+
+            return;
+        }
+
+        document.getElementById(
+            "resultScreen"
+        ).classList.add("hidden");
+
+        startStopwatchMode();
+
+        return;
+    }
+
+    // FUEL PUMP
 
     currentRound++;
 
@@ -512,24 +532,16 @@ if(currentGameMode === "stopwatch"){
         return;
     }
 
-    document.getElementById(
-        "resultScreen"
-    ).classList.add("hidden");
-
-    startStopwatchMode();
-
-    return;
-}
-
     currentAmount = 0;
 
     targetAmount =
         generateTarget();
 
     document.getElementById(
-    "currentValue"
-).textContent =
-    currentTime.toFixed(2);
+        "targetValue"
+    ).textContent =
+        "$" +
+        targetAmount.toFixed(2);
 
     document.getElementById(
         "currentValue"
@@ -549,6 +561,7 @@ if(currentGameMode === "stopwatch"){
         "gameScreen"
     ).classList.remove("hidden");
 }
+
 
 function showFinalResults(){
 

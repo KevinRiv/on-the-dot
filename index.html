@@ -1,0 +1,878 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>On The Dot</title>
+
+<style>
+
+*{
+    box-sizing:border-box;
+}
+
+body{
+    margin:0;
+    background:#111827;
+    color:white;
+    font-family:Arial,sans-serif;
+}
+
+.screen{
+    min-height:100vh;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+}
+
+.card{
+    width:350px;
+    background:#1f2937;
+    border-radius:16px;
+    padding:30px;
+    text-align:center;
+}
+
+h1{
+    margin-top:0;
+    font-size:42px;
+}
+
+.subtitle{
+    color:#9ca3af;
+    margin-bottom:25px;
+}
+
+input{
+    width:100%;
+    padding:12px;
+    border:none;
+    border-radius:10px;
+    margin-bottom:20px;
+    text-align:center;
+}
+
+.mode{
+    text-align:left;
+    margin-bottom:20px;
+}
+
+.mode label{
+    display:block;
+    padding:10px 0;
+}
+
+button{
+    width:100%;
+    padding:14px;
+    border:none;
+    border-radius:12px;
+    background:#3b82f6;
+    color:white;
+    font-size:18px;
+    cursor:pointer;
+}
+
+button:hover{
+    background:#2563eb;
+}
+
+.value{
+    font-size:64px;
+    font-weight:bold;
+    margin:20px 0;
+}
+
+.hidden{
+    display:none;
+}
+
+.result{
+    font-size:48px;
+    margin-bottom:20px;
+}
+
+.small{
+    color:#9ca3af;
+}
+
+.modeCard{
+
+    padding:16px;
+    margin-top:12px;
+
+    border-radius:12px;
+
+    background:#111827;
+
+    border:2px solid #374151;
+
+    cursor:pointer;
+
+    transition:.2s;
+}
+
+.modeCard:hover{
+
+    border-color:#60a5fa;
+
+}
+
+.modeCard.selected{
+
+    border-color:#3b82f6;
+
+    background:#172554;
+}
+
+</style>
+</head>
+<body>
+
+<!-- START SCREEN -->
+
+<div
+    id="startScreen"
+    class="screen"
+>
+
+    <div class="card">
+
+        <h1>On The Dot</h1>
+
+        <div class="subtitle">
+            Hit the target. Closer is better.
+        </div>
+
+        <input
+            id="playerName"
+            placeholder="Your Name"
+            maxlength="20">
+
+ <div class="mode">
+
+    <strong>Game Mode</strong>
+
+<div
+    class="modeCard selected"
+    id="fuelCard"
+    onclick="selectMode('fuel')"
+>
+
+    <div>
+        <div class="modeTitle">
+            ⛽ Fuel Pump
+        </div>
+
+        <div class="modeDescription">
+            Stop the pump exactly on target.
+        </div>
+    </div>
+
+</div>
+
+  <div
+        class="modeCard"
+        id="stopwatchCard"
+        onclick="selectMode('stopwatch')"
+    >
+
+    <div>
+        <div class="modeTitle">
+            ⏱️ Stopwatch
+        </div>
+
+        <div class="modeDescription">
+            Stop the timer on the target.
+        </div>
+    </div>
+
+</div>
+
+    </label>
+
+</div>
+
+        <button onclick="startGame()">
+            Play
+        </button>
+
+    </div>
+
+</div>
+
+<!-- GAME SCREEN -->
+
+<div
+    id="gameScreen"
+    class="screen hidden"
+>
+
+    <div class="card">
+
+        <h2 id="playerLabel"></h2>
+
+<div
+    id="roundLabel"
+    class="small"
+    style="margin-bottom:20px;"
+>
+    Round 1 / 5
+</div>
+
+        <div class="small">
+            TARGET
+        </div>
+
+        <div class="value">
+            <span id="targetValue">
+    $0.00
+</span>
+        </div>
+
+        <div class="small">
+            CURRENT
+        </div>
+
+        <div
+            id="currentValue"
+            class="value"
+        >
+            $0.00
+        </div>
+
+        <button
+            id="actionButton"
+            onclick="togglePump()"
+        >
+            START
+        </button>
+
+    </div>
+
+</div>
+
+<!-- RESULT SCREEN -->
+
+<div
+    id="resultScreen"
+    class="screen hidden"
+>
+
+    <div class="card">
+
+        <h2 id="resultName"></h2>
+
+        <div
+            id="resultPercent"
+            class="result"
+        >
+        </div>
+
+        <div
+            id="resultDetails"
+            style="margin-bottom:20px;"
+        >
+        </div>
+
+        <br><br>
+
+        <button onclick="nextRound()">
+    Next Round
+</button>
+
+    </div>
+
+</div>
+
+<script>
+
+let playerName = "";
+let currentAmount = 0;
+let targetAmount = 0;
+let stopwatchTarget = 1.00;
+let currentTime = 0;
+let stopwatchInterval = null;
+let pumpRunning = false;
+let pumpInterval = null;
+let finalAccuracy = 0;
+let selectedMode = "fuel";
+let currentRound = 1;
+let totalRounds = 5;
+let totalScore = 0;
+let roundScores = [];
+let currentGameMode = "fuel";
+let stopwatchRunning = false;
+let roundDetails = [];
+
+function generateTarget(){
+
+    const targets = [
+        0.25,
+        0.50,
+        0.75,
+        1.00,
+        1.25,
+        1.50,
+        1.75
+    ];
+
+    return targets[
+        Math.floor(
+            Math.random() *
+            targets.length
+        )
+    ];
+}
+
+function startGame(){
+
+    playerName =
+        document.getElementById(
+            "playerName"
+        ).value.trim();
+
+    if(!playerName){
+        playerName = "Anonymous";
+    }
+
+    if(selectedMode === "stopwatch"){
+		currentGameMode = "stopwatch";
+        startStopwatchMode();
+
+        return;
+    }
+	
+	currentGameMode = "fuel";
+
+    // FUEL PUMP MODE
+
+    targetAmount =
+        generateTarget();
+
+    document.getElementById(
+        "targetValue"
+    ).textContent =
+        "$" +
+        targetAmount.toFixed(2);
+
+    document.getElementById(
+        "startScreen"
+    ).classList.add("hidden");
+
+    document.getElementById(
+        "gameScreen"
+    ).classList.remove("hidden");
+
+    document.getElementById(
+        "playerLabel"
+    ).textContent =
+        playerName;
+
+    document.getElementById(
+        "roundLabel"
+    ).textContent =
+        `Round ${currentRound} / ${totalRounds}`;
+}
+
+function togglePump(){
+
+    if(!pumpRunning){
+
+        startPump();
+
+    }else{
+
+        stopPump();
+
+    }
+}
+
+function startPump(){
+
+    pumpRunning = true;
+
+    document.getElementById(
+        "actionButton"
+    ).textContent = "STOP";
+
+    pumpInterval =
+    setInterval(()=>{
+
+        currentAmount += 0.005;
+
+        document.getElementById(
+            "currentValue"
+        ).textContent =
+        "$" +
+        currentAmount.toFixed(2);
+
+    },25);
+}
+
+function stopPump(){
+
+    clearInterval(
+        pumpInterval
+    );
+
+    pumpRunning = false;
+
+    scoreGame();
+}
+
+function scoreGame(){
+
+    const error =
+        Math.abs(
+            targetAmount -
+            currentAmount
+        );
+
+    finalAccuracy =
+        Math.max(
+            0,
+            100 -
+            (
+                error /
+                targetAmount
+            ) * 100
+        );
+		totalScore += finalAccuracy;
+
+roundScores.push(
+    finalAccuracy
+);
+
+
+    document.getElementById(
+        "gameScreen"
+    ).classList.add("hidden");
+
+    document.getElementById(
+        "resultScreen"
+    ).classList.remove("hidden");
+
+    document.getElementById(
+        "resultName"
+    ).textContent =
+        playerName;
+
+    let rating = "GOOD";
+
+if(finalAccuracy >= 99.9){
+    rating = "PERFECT";
+}
+else if(finalAccuracy >= 98){
+    rating = "INCREDIBLE";
+}
+else if(finalAccuracy >= 95){
+    rating = "EXCELLENT";
+}
+
+document.getElementById(
+    "resultPercent"
+).innerHTML =
+`
+${rating}<br>
+${finalAccuracy.toFixed(2)}%
+`;
+
+    const difference =
+    Math.abs(
+        targetAmount -
+        currentAmount
+    );
+
+document.getElementById(
+    "resultDetails"
+).innerHTML =
+
+    "Target: $" +
+    targetAmount.toFixed(2) +
+
+    "<br>You: $" +
+    currentAmount.toFixed(2) +
+
+    "<br>Off By: $" +
+    difference.toFixed(2);
+}
+
+function nextRound(){
+
+if(currentGameMode === "stopwatch"){
+
+    currentRound++;
+
+    if(currentRound > totalRounds){
+
+        showFinalResults();
+
+        return;
+    }
+
+    document.getElementById(
+        "resultScreen"
+    ).classList.add("hidden");
+
+    startStopwatchMode();
+
+    return;
+}
+
+    currentAmount = 0;
+
+    targetAmount =
+        generateTarget();
+
+    document.getElementById(
+    "currentValue"
+).textContent =
+    currentTime.toFixed(2);
+
+    document.getElementById(
+        "currentValue"
+    ).textContent =
+        "$0.00";
+
+    document.getElementById(
+        "roundLabel"
+    ).textContent =
+        `Round ${currentRound} / ${totalRounds}`;
+
+    document.getElementById(
+        "resultScreen"
+    ).classList.add("hidden");
+
+    document.getElementById(
+        "gameScreen"
+    ).classList.remove("hidden");
+}
+
+function showFinalResults(){
+
+    document.getElementById(
+        "resultScreen"
+    ).classList.remove("hidden");
+
+    let html = `
+        <h2>${playerName}</h2>
+
+        <div class="result">
+            ${totalScore.toFixed(1)}
+        </div>
+
+        <div class="small">
+            TOTAL SCORE
+        </div>
+
+        <br>
+    `;
+
+    roundDetails.forEach((round,index)=>{
+
+    html += `
+        <div style="
+            margin:12px 0;
+            padding:8px;
+            border-top:1px solid #374151;
+        ">
+
+            <strong>
+                Round ${index + 1}
+            </strong>
+
+            <br>
+
+            Target:
+            ${round.target.toFixed(2)} sec
+
+            <br>
+
+            You:
+            ${round.actual.toFixed(2)} sec
+
+            <br>
+
+            Off By:
+            ${round.error.toFixed(2)} sec
+
+            <br>
+
+            Score:
+            ${round.accuracy.toFixed(1)}%
+
+        </div>
+    `;
+
+});
+
+
+    html += `
+        <br>
+
+        <button onclick="copyResults()">
+            Copy Results
+        </button>
+
+        <br><br>
+
+        <button onclick="location.reload()">
+            Play Again
+        </button>
+    `;
+
+    document.querySelector(
+        "#resultScreen .card"
+    ).innerHTML = html;
+}
+
+function selectMode(mode){
+
+    selectedMode = mode;
+
+    document
+        .getElementById("fuelCard")
+        .classList
+        .remove("selected");
+
+    document
+        .getElementById("stopwatchCard")
+        .classList
+        .remove("selected");
+
+    document
+        .getElementById(mode + "Card")
+        .classList
+        .add("selected");
+}
+
+function copyResults(){
+
+    let text =
+`ON THE DOT
+
+${playerName}
+
+STOPWATCH
+
+TOTAL SCORE
+${totalScore.toFixed(1)} / ${totalRounds * 100}
+
+`;
+
+    roundScores.forEach((score,index)=>{
+
+        text +=
+`R${index + 1}: ${score.toFixed(1)}%
+`;
+
+    });
+
+    navigator.clipboard.writeText(
+        text
+    );
+
+    alert(
+        "Results copied!"
+    );
+}
+
+function startStopwatchMode(){
+
+    currentGameMode = "stopwatch";
+
+    document.getElementById(
+        "startScreen"
+    ).classList.add("hidden");
+
+    document.getElementById(
+        "resultScreen"
+    ).classList.add("hidden");
+
+    document.getElementById(
+        "gameScreen"
+    ).classList.remove("hidden");
+
+    document.getElementById(
+        "playerLabel"
+    ).textContent =
+        playerName;
+
+    document.getElementById(
+        "roundLabel"
+    ).textContent =
+        `Round ${currentRound} / ${totalRounds}`;
+
+    const targets = [
+        0.50,
+        0.75,
+        1.00,
+        1.25,
+        1.50
+    ];
+
+    stopwatchTarget =
+        targets[
+            Math.floor(
+                Math.random() *
+                targets.length
+            )
+        ];
+
+    currentTime = 0;
+
+    document.getElementById(
+        "targetValue"
+    ).textContent =
+        stopwatchTarget.toFixed(2);
+
+    document.getElementById(
+        "currentValue"
+    ).textContent =
+        "0.00";
+
+    document.getElementById(
+        "actionButton"
+    ).textContent =
+        "START TIMER";
+
+    document.getElementById(
+        "actionButton"
+    ).onclick =
+        toggleStopwatch;
+}
+function scoreStopwatch(){
+
+    const error =
+        Math.abs(
+            stopwatchTarget -
+            currentTime
+        );
+
+    const accuracy =
+        Math.max(
+            0,
+            100 -
+            (
+                error /
+                stopwatchTarget
+            ) * 100
+        );
+
+    finalAccuracy = accuracy;
+
+    totalScore += accuracy;
+
+    roundScores.push(
+        accuracy
+    );
+	roundDetails.push({
+
+    target:
+        stopwatchTarget,
+
+    actual:
+        currentTime,
+
+    error:
+        error,
+
+    accuracy:
+        accuracy
+
+});
+
+    let rating = "GOOD";
+
+    if(finalAccuracy >= 99.9){
+        rating = "PERFECT";
+    }
+    else if(finalAccuracy >= 98){
+        rating = "INCREDIBLE";
+    }
+    else if(finalAccuracy >= 95){
+        rating = "EXCELLENT";
+    }
+
+    document.getElementById(
+        "gameScreen"
+    ).classList.add("hidden");
+
+    document.getElementById(
+        "resultScreen"
+    ).classList.remove("hidden");
+
+    document.getElementById(
+        "resultName"
+    ).textContent =
+        playerName;
+
+    document.getElementById(
+        "resultPercent"
+    ).innerHTML =
+    `
+    ${rating}<br>
+    ${finalAccuracy.toFixed(2)}%
+    `;
+
+    document.getElementById(
+        "resultDetails"
+    ).innerHTML =
+
+        "Target: " +
+        stopwatchTarget.toFixed(2) +
+
+        " sec<br>You: " +
+
+        currentTime.toFixed(2) +
+
+        " sec<br>Off By: " +
+
+        error.toFixed(2) +
+
+        " sec";
+}
+function toggleStopwatch(){
+
+    if(!stopwatchRunning){
+
+        currentTime = 0;
+
+        stopwatchRunning = true;
+
+        document.getElementById(
+            "actionButton"
+        ).textContent =
+            "STOP";
+
+        stopwatchInterval =
+        setInterval(()=>{
+
+            currentTime += 0.01;
+
+            document.getElementById(
+                "currentValue"
+            ).textContent =
+                currentTime.toFixed(2);
+
+        },10);
+
+    }else{
+
+        clearInterval(
+            stopwatchInterval
+        );
+
+        stopwatchRunning = false;
+
+        scoreStopwatch();
+    }
+}
+
+
+</script>
+
+</body>
+</html>
